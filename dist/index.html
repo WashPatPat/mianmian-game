@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>绵绵消消乐 · 小羊牧场</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+:root{--ink:#704126;--wood:#8c512a;--base:#fff9e0;--u:min(1svh,.78vw,11px)}
+body{margin:0;background:#9dd64f;color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-weight:900;overflow:hidden;touch-action:manipulation}
+button{cursor:pointer;font:inherit;color:inherit;background:none;border:none;padding:0;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+button:disabled{cursor:default}button:focus-visible{outline:4px solid #1387ff;outline-offset:2px}svg{display:block;width:100%;pointer-events:none}
+#world{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden}
+#scene{position:absolute;inset:0;margin:auto;min-width:125svh;width:100%;left:50%;transform:translateX(-50%)}
+#scene svg{height:100%}.sails{animation:spin 32s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.logo{position:absolute;left:3.6%;top:4.5%;transform:rotate(-5deg);font-size:min(4.05vw,6.1svh);display:flex;filter:drop-shadow(0 .08em 0 #824324) drop-shadow(0 .08em 0 #d98d41);letter-spacing:.01em}
+.logo span{position:relative;color:#fffef4;-webkit-text-stroke:.16em #804323;paint-order:stroke fill;font-weight:1000;line-height:1.2;display:inline-block}
+.logo span:nth-child(n+3){color:#ffdf58}.logo span:nth-child(2n){transform:rotate(7deg) translateY(.07em)}.logo span:last-child{transform:rotate(11deg)}
+.logo svg{position:absolute;width:.92em;left:1.14em;top:-.5em}
+nav{position:absolute;top:3.7%;right:3.1%;display:flex;gap:clamp(10px,1.1vw,26px);z-index:20}
+.cream{border:3px solid var(--wood);background:linear-gradient(#fffef0,#fff2c6);box-shadow:inset 0 -4px 0 #f7cb7f,0 3px 0 #723d20,0 6px 0 #67411a24;transition:transform .15s}
+.cream:active:not(:disabled){transform:translateY(3px)}
+.round{width:clamp(40px,6.3svh,65px);aspect-ratio:1;border-radius:50%}.round svg{width:65%}
+#pal{position:absolute;left:16%;width:min(22vw,36svh);transform:translate(-50%,-50%);top:57%;z-index:2}
+.bubble{position:absolute;bottom:103%;background:#fffef0;border:solid 3px var(--wood);padding:.7em 1.1em;border-radius:1.4em;white-space:nowrap;font-size:clamp(14px,1.29vw,23px);box-shadow:0 4px 0 #823d232b;transform:rotate(-3deg)}
+.bubble:before,.bubble:after{content:"";position:absolute;top:100%;left:44%;border:11px solid transparent;border-top:16px solid var(--wood);border-bottom:0;transform:skew(22deg)}
+.bubble:after{margin-top:-5px;border-top-color:#fffef0}
+.head,.eyes,.wobble{transform-box:fill-box;transform-origin:50% 80%}
+.head{animation:nod 4s ease-in-out infinite}.eyes{transform-origin:center;animation:blink 4.5s infinite}.smiling,.happy .eyes{display:none}.happy .smiling{display:block}
+.wobble{animation:breathe 2s ease-in-out infinite;transform-origin:bottom}.happy .wobble{animation:jump .65s ease-in-out}
+@keyframes breathe{50%{transform:scale(1.01,.981)}}
+@keyframes nod{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes blink{0%,42%,47%,100%{transform:scaleY(1)}44%,45%{transform:scaleY(.06)}}
+@keyframes jump{15%{transform:scale(1.08,.87)}48%{transform:translateY(-10%) rotate(6deg)}78%{transform:scale(1.06,.95)}}
+main{position:absolute;left:54%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:calc(3.1 * var(--u));width:calc(var(--u)*73)}
+header{display:flex;align-items:center;gap:calc(3 * var(--u));font-size:clamp(17px,2.55svh,28px)}
+#level{display:flex;align-items:center;gap:.26em;font-size:1.21em;letter-spacing:.03em;color:#fffcdf;paint-order:stroke fill;-webkit-text-stroke:.21em #874623;filter:drop-shadow(0 3px 0 #733a21);white-space:nowrap}
+#level svg{width:1em;overflow:visible}#level svg:last-child{transform:scaleX(-1)}
+#goal{position:relative;width:10em;height:1.62em;background:#905333;border:.12em solid #713b21;border-radius:1em;box-shadow:inset 0 .18em #67381e,0 2px 0 #fff9}
+#bar{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffec72,#ffad16);border-radius:inherit;transition:width .3s;width:0}
+#goal svg{position:absolute;width:2.2em;left:-.91em;top:-.46em;transform:rotate(-11deg);filter:drop-shadow(0 2px 0 #903e24)}
+#counter{position:absolute;inset:0;display:grid;place-items:center;font-size:.83em;color:white;text-shadow:0 2px 0 #694523;letter-spacing:.04em;-webkit-text-stroke:3px #713b21;paint-order:stroke fill}
+#board{position:relative;width:91.5%;aspect-ratio:6/5;isolation:isolate}
+.tile{position:absolute;width:16.1%;height:18.9%;border:clamp(2px,.34svh,4px) solid #89461e;border-radius:19%;background:linear-gradient(#fffef8,#fff5d4);box-shadow:inset 0 3px 0 #fff,0 calc(.58 * var(--u)) #f0b757,0 calc(.91 * var(--u)) #864520,0 calc(1.28 * var(--u)) 2px #52331855;transition:filter .18s,transform .13s}
+.tile svg,.piece svg{width:78%;height:84%;filter:drop-shadow(0 2px 0 #954a1f1c)}
+.tile.blocked{filter:brightness(.72) saturate(.72);background:#e6dfc3;box-shadow:inset 0 3px 0 #fff6da,0 calc(.58 * var(--u)) #d1995c,0 calc(.91 * var(--u)) #864520,0 calc(1.25 * var(--u)) 2px #52331855}
+@media(hover:hover){.tile:not(:disabled):hover{transform:translateY(-4%) scale(1.035);background:#fffce2;border-color:#ca6f21}.cream:not(:disabled):hover{filter:brightness(1.06)}}
+.tile:active:not(:disabled){transform:scale(.93)}
+#tray{width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:.9%;background:linear-gradient(#ffda83 5%,#e39143);border:clamp(2px,.39svh,5px) solid #86461c;box-shadow:inset 0 3px #fff1b2,inset 0 -4px #c8702c,0 4px #7c431d,0 8px #5d431a36;border-radius:calc(2.35 * var(--u));padding:1.45% 1.65% 1.8%;position:relative}
+.slot{aspect-ratio:1;border-radius:18%;background:#b76e32;box-shadow:inset 0 4px 0 #965322,inset 0 0 0 2px #945221,0 2px 0 #ffe396;display:grid;place-items:center}
+.piece{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fff8de;border:2px solid #85421c;box-shadow:inset 0 -4px #f0bf6c;border-radius:18%}
+.warn .slot:empty{animation:warn .6s infinite alternate}
+@keyframes warn{to{background:#ff8a67}}
+.tools{display:flex;justify-content:center;gap:5%;width:100%;margin-bottom:.4em}
+.tools button{position:relative;border-radius:1.12em;width:26.5%;height:calc(6.75 * var(--u));gap:6%;font-size:clamp(15px,2.35svh,26px)}
+.tools svg{width:26%;max-height:84%}.tools i{position:absolute;background:#74c942;border:2px solid #685025;font-size:.76em;font-style:normal;width:1.65em;line-height:1.45em;color:white;border-radius:50%;top:-.62em;right:-.4em;text-shadow:0 1px 1px #3b6418}
+.tools button:disabled{filter:saturate(.55) brightness(.93)}
+#reserve{position:absolute;left:104%;bottom:0;display:grid;gap:6px;width:13%}
+#reserve:empty{display:none}
+#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:30px;background:#60311ceb;color:white;font-size:17px;padding:12px 22px;pointer-events:none;z-index:80;white-space:nowrap;animation:appear .2s}
+#overlay{position:fixed;inset:0;background:#342a206e;display:grid;place-items:center;z-index:100;backdrop-filter:blur(4px)}
+[hidden]{display:none!important}
+article{position:relative;padding:28px 25px;width:min(89vw,400px);max-height:95svh;overflow:auto;background:#fffae4;border:4px solid #82421f;border-radius:32px;box-shadow:0 7px #b86628,0 11px #713e20;text-align:center;animation:pop .23s ease-out}
+article>.sheep{width:120px;margin:auto}article .round{position:absolute;top:12px;right:12px;width:38px}article h2{margin:8px 0;font-size:27px}
+article p{font-size:16px;line-height:1.75;font-weight:600;margin:12px 0 18px}
+article .cream:not(.round){min-height:46px;width:90%;margin:14px auto 6px;border-radius:24px;font-size:18px}
+article .primary{background:linear-gradient(#b3ec67,#72cf3d);box-shadow:inset 0 -4px #55aa35,0 3px #714323}
+.sample{display:flex;justify-content:center;gap:8px;margin-top:14px}.sample .piece{width:55px}
+@keyframes pop{from{transform:scale(.72);opacity:0}}@keyframes appear{from{opacity:0}}
+.fx{position:fixed;pointer-events:none;z-index:70}
+@media(max-aspect-ratio: 5/4){
+:root{--u:min(1svh,1vw)}
+main{left:56%}#pal{width:19vw;left:10%}.bubble{font-size:1.35vw}.logo{font-size:3.5vw}
+nav{gap:8px;right:2.5%}.round{width:4.6vw}
+}
+@media(max-aspect-ratio: 1/1){
+:root{--u:min(.86svh,1.26vw)}
+main{left:50%;top:55%;gap:calc(3.4 * var(--u))}
+#pal{width:min(17.5svh,26vw);left:18%;top:calc(55% - 40 * var(--u))}.bubble{display:none}
+header{align-self:flex-end;flex-direction:column;gap:.6em;width:68%;font-size:min(4.3vw,2.55svh)}
+#goal{width:11em}#level{font-size:1.28em}
+.logo{font-size:min(6.5vw,4svh);top:3.5%;left:5%}nav{top:2.8%;right:4%}.round{width:clamp(34px,9.5vw,48px);border-width:2px}
+#scene{min-width:132svh;left:42%}
+.tools{gap:5%}.tools button{border-width:2px;font-size:min(4.3vw,2.5svh);height:calc(8.6 * var(--u));width:28%}
+#tray{border-radius:15px;padding:1.7% 1.7% 2.2%}.tile{border-width:2px}
+#reserve{left:0;bottom:calc(100% + 2 * var(--u));width:100%;display:flex;justify-content:center}#reserve button{width:13%}
+main.storing{gap:calc(2 * var(--u))}main.storing #board{width:83%;margin-bottom:15%}
+}
+@media(max-aspect-ratio: 1/2){main{top:52%;gap:calc(5 * var(--u))}#pal{width:31vw;top:calc(52% - 42 * var(--u))}header{font-size:4.7vw}main.storing{gap:calc(3 * var(--u))}}
+@media(max-height:510px) and (orientation:landscape){header,.tools button{font-size:3svh}.cream{border-width:2px}.tools button{height:8svh}.round{width:8svh}.bubble{font-size:2.5svh}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-aspect-ratio:1/1){header{position:relative}header #pal{top:46%;left:-23%;width:min(23vw,14svh,5.1em)}#pal svg{overflow:visible}} </style></head>
+<body>
+<div id="world">
+<div id="scene"></div>
+<div class="logo" aria-label="绵绵消消乐"><span>绵</span><span>绵</span><span>消</span><span>消</span><span>乐</span><svg viewBox="0 0 50 35"><path d="M25 33Q-2 33 3 9Q21 6 25 25Q24 2 47 3Q49 24 25 33" stroke="#804323" stroke-width="4" fill="#98de41"/></svg></div>
+<nav><button class="round cream" id="sound"></button><button class="round cream" id="restart" aria-label="重新开始" title="重新开始"></button><button class="round cream" id="help" aria-label="玩法说明" title="玩法说明"></button></nav>
+<button id="pal" aria-label="摸摸小羊"><div class="bubble" id="speech">凑齐 3 张一样的牌吧！</div></button>
+<main>
+<header><div id="level"></div><div id="goal"><div id="bar"></div><span id="counter" aria-live="polite"></span></div></header>
+<div id="board" aria-label="牧场牌堆"></div>
+<div id="tray" aria-label="七格收纳槽"><div id="reserve" aria-label="暂存区"></div></div>
+<div class="tools"><button id="undo" class="cream" title="撤回上一次取牌"></button><button id="mix" class="cream" title="重新排列剩下的牌"></button><button id="bag" class="cream" title="把最左边最多三张牌放入暂存区"></button></div>
+</main></div>
+<div id="toast" role="status" hidden></div><div id="overlay" hidden><article role="dialog" aria-modal="true" aria-labelledby="title"></article></div>
+<script src="art.js"></script><script src="levels.js"></script><script src="game.js"></script>
+</body></html>
