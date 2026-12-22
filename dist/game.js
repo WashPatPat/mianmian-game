@@ -87,8 +87,8 @@ function start(lv){
  closeDialog();render(true);
 }
 function piece(t){return '<div class="piece" aria-label="'+names[t]+'">'+art[t]+'</div>'}
-function render(animate=false){
- let {board,tray,reserve,total}=state;
+function render(animate=false,tray=state.tray){
+ let {board,reserve,total}=state;
  const live=new Set(board.map(p=>p.id));
  const frag=document.createDocumentFragment();
  board.forEach(p=>{
@@ -122,13 +122,14 @@ function take(id,elem,fromBag=false){
  historyStack.push({board:board.slice(),tray:tray.slice(),reserve:reserve.slice()});
  if(historyStack.length>3)historyStack.shift();
  const t=fromBag?reserve.splice(index,1)[0]:board.splice(index,1)[0].t;
- const where=insertCard(tray,t),matched=where!==-1;
+ const target=tray.length;
+ const arrival=[...tray,t];
+ const hits=insertCard(tray,t);
  // Save before the animation timers, even when the last card came from reserve.
  const won=!board.length&&!reserve.length&&!tray.length;
  if(won)checkpoint(Math.min(level+1,lastLevel),level===lastLevel);
- const target=matched?where+2:tray.lastIndexOf(t);
- const temp=tray.slice();if(matched)temp.splice(where,0,t,t,t);
- state.tray=temp;render();state.tray=tray;
+ // Show the arrival order until the three individual pieces have faded.
+ render(false,arrival);
  const dst=slots[target].getBoundingClientRect();
  if(!reduced){
  let fly=slots[target].firstChild;
@@ -136,13 +137,13 @@ function take(id,elem,fromBag=false){
  }
  play([460+target*45]);
  const end=()=>{lock=false;if(won){play([523,659,784,1047]);popup('won')}else if(tray.length>=7){play([400,340,260]);popup('lost')}};
- if(matched){
+ if(hits.length){
  lock=true;
  setTimeout(()=>{
- talk(['好棒呀！','咩～ 太厉害啦！','又收集了一组！'][Math.floor(Math.random()*3)]);play([660,830,990]);burst(slots[where+1]);
- if(!reduced)slots.slice(where,where+3).forEach(s=>s.firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.16)'},{transform:'scale(.1)',opacity:0}],{duration:170,fill:'forwards'}));
+ talk(['好棒呀！','咩～ 太厉害啦！','又收集了一组！'][Math.floor(Math.random()*3)]);play([660,830,990]);burst(slots[hits[1]]);
+ if(!reduced)hits.forEach(i=>slots[i].firstChild.animate([{transform:'scale(1)'},{transform:'scale(1.16)'},{transform:'scale(.1)',opacity:0}],{duration:170,fill:'forwards'}));
  setTimeout(()=>{render();end()},reduced?10:175)
- },reduced?5:155)
+ },reduced?5:165)
  }else if(tray.length>=7){lock=true;setTimeout(end,170)}
 }
 function undo(){

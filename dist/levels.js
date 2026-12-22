@@ -56,14 +56,14 @@ function deal(lv){
  order.forEach((p,i)=>p.t=seq[i]);
  return {board,tray:[],reserve:[],total:board.length/3,solution:order.map(p=>p.id)}
 }
+// Return the three pre-removal slot indices, or [] if no triple formed.
 function insertCard(tray,t){
- let i=tray.lastIndexOf(t);
- if(i===-1)i=tray.length-1;
- tray.splice(i+1,0,t);
- if(tray.filter(u=>t===u).length===3){
- const start=tray.indexOf(t);tray.splice(start,3);return start
- }
- return -1
+ tray.push(t);
+ const hits=[];
+ tray.forEach((value,i)=>{if(value===t)hits.push(i)});
+ if(hits.length!==3)return [];
+ for(let i=hits.length-1;i>=0;i--)tray.splice(hits[i],1);
+ return hits;
 }
 function redeal(state,lv){
  let {tray,board,reserve}=state;
