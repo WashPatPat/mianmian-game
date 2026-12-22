@@ -2,6 +2,15 @@ const fs=require("fs");
 const test=`
 const assert=require('node:assert/strict');
 console.log('assets',sheep().length,field().length,names,art.length);
+const tray=[];
+for(const t of [0,1,0,2])assert.deepEqual(insertCard(tray,t),[]);
+assert.deepEqual(tray,[0,1,0,2]);
+assert.deepEqual(insertCard(tray,0),[0,2,4]);
+assert.deepEqual(tray,[1,2]);
+const six=[0,1,2,0,3,1];
+assert.deepEqual(insertCard(six,0),[0,3,6]);
+assert.deepEqual(six,[1,2,3,1]);
+console.log('PASS append, separated triples and seventh-slot match');
 for(let lv=0;lv<5;lv++){
  for(let run=0;run<300;run++){
  let a=deal(lv),ids=a.solution;
