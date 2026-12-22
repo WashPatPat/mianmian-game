@@ -7,9 +7,47 @@ $('help').innerHTML=icon('help');$('restart').innerHTML=icon('again');
 for(let i=0;i<7;i++){let s=document.createElement('div');s.className='slot';slots.push(s);$('tray').append(s)}
 const leaf=svg('0 0 40 40',path("M37 32Q6 37 3 14Q22 8 32 23Q17 11 24 1Q38 5 37 32","#a9e542","#804323",3));
 let level=0,state,uses,historyStack=[],audioCtx,sound=true,lock=false,delay,hideNote,emotion,oldFocus;
-try{level=Math.max(0,Math.min(4,Number(localStorage.getItem('wool-lv'))||0));sound=localStorage.getItem('wool-audio')!=='off'}catch{}
+const saveKey='wool-progress', lastLevel=4;
+const validLevel=n=>Number.isInteger(n)&&n>=0&&n<=lastLevel;
+let saved=false,readOnly=false;
+function loadProgress(){
+ const fresh={version:1,current:0,highest:0,completed:false};
+ try{
+  let data;
+  try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
+  if(data?.version===1&&validLevel(data.current)&&validLevel(data.highest)&&
+     data.current<=data.highest&&typeof data.completed==='boolean'&&
+     (!data.completed||data.highest===lastLevel)){
+   saved=true;
+   return data;
+  }
+  // Leave newer formats untouched if an older game copy is opened.
+  if(Number.isInteger(data?.version)&&data.version>1)readOnly=true;
+  const legacy=localStorage.getItem('wool-lv');
+  if(/^[0-4]$/.test(legacy))fresh.current=fresh.highest=Number(legacy);
+ }catch{readOnly=true}
+ return fresh;
+}
+const progress=loadProgress();
+level=progress.current;
+try{sound=localStorage.getItem('wool-audio')!=='off'}catch{}
+function checkpoint(current,completed=false){
+ if(saved&&current===progress.current&&(!completed||progress.completed))return;
+ progress.current=current;
+ progress.highest=Math.max(progress.highest,current);
+ progress.completed ||= completed;
+ saved=false;
+ if(readOnly)return;
+ try{
+  localStorage.setItem(saveKey,JSON.stringify(progress));
+  saved=true;
+ }catch{}
+}
+function statusText(){
+ return (saved?'已自动存档':'本次未能存档')+' · '+(progress.completed?'已全通关':'已解锁第 '+(progress.highest+1)+' 关');
+}
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function save(){try{localStorage.setItem('wool-lv',level);localStorage.setItem('wool-audio',sound?'on':'off')}catch{}}
+function saveSound(){try{localStorage.setItem('wool-audio',sound?'on':'off')}catch{}}
 function play(notes){
  if(!sound)return;
  try{
@@ -24,7 +62,7 @@ function play(notes){
 }
 function updateSound(){$('sound').innerHTML=icon(sound?'sound':'mute');$('sound').title=sound?'关闭音效':'开启音效';$('sound').setAttribute('aria-label',$('sound').title)}
 updateSound();
-$('sound').onclick=()=>{sound=!sound;save();updateSound();play([610,830])};
+$('sound').onclick=()=>{sound=!sound;saveSound();updateSound();play([610,830])};
 function say(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(hideNote);hideNote=setTimeout(()=>$('toast').hidden=true,1350)}
 function talk(s){
  $('pal').classList.remove('happy');void $('pal').offsetWidth;$('pal').classList.add('happy');$('speech').textContent=s;
@@ -43,7 +81,7 @@ function burst(elm,count=14,hearts=false){
 }
 $('pal').onclick=()=>{talk('咩～ 再摸摸我！');play([650,950,810]);burst($('pal'),8,true)};
 function start(lv){
- level=lv;save();state=deal(lv);historyStack=[];uses={undo:3,mix:1,bag:1};lock=false;
+ level=lv;checkpoint(lv);state=deal(lv);historyStack=[];uses={undo:3,mix:1,bag:1};lock=false;
  clearTimeout(emotion);$('pal').classList.remove('happy');$('speech').textContent='凑齐 3 张一样的牌吧！';
  $('level').innerHTML=leaf+'第 '+(lv+1)+' 关'+leaf;
  closeDialog();render(true);
@@ -85,6 +123,9 @@ function take(id,elem,fromBag=false){
  if(historyStack.length>3)historyStack.shift();
  const t=fromBag?reserve.splice(index,1)[0]:board.splice(index,1)[0].t;
  const where=insertCard(tray,t),matched=where!==-1;
+ // Save before the animation timers, even when the last card came from reserve.
+ const won=!board.length&&!reserve.length&&!tray.length;
+ if(won)checkpoint(Math.min(level+1,lastLevel),level===lastLevel);
  const target=matched?where+2:tray.lastIndexOf(t);
  const temp=tray.slice();if(matched)temp.splice(where,0,t,t,t);
  state.tray=temp;render();state.tray=tray;
@@ -94,7 +135,7 @@ function take(id,elem,fromBag=false){
  fly.animate([{transform:'translate('+(src.x-dst.x)+'px,'+(src.y-dst.y)+'px) scale('+(src.width/dst.width)+')'},{transform:'translate(0,0) scale(1)'}],{duration:160,easing:'ease-out',fill:'backwards'})
  }
  play([460+target*45]);
- const end=()=>{lock=false;if(!board.length&&!reserve.length&&!tray.length){play([523,659,784,1047]);popup('won')}else if(tray.length>=7){play([400,340,260]);popup('lost')}};
+ const end=()=>{lock=false;if(won){play([523,659,784,1047]);popup('won')}else if(tray.length>=7){play([400,340,260]);popup('lost')}};
  if(matched){
  lock=true;
  setTimeout(()=>{
@@ -124,13 +165,15 @@ $('help').onclick=()=>popup('help');$('restart').onclick=()=>popup('restart');
 function closeDialog(){$('overlay').hidden=true;document.querySelector('#world').inert=false;oldFocus?.focus()}
 function popup(type){
  if(lock)return;
- const final=level===4,exit=type==='restart'||type==='help',canUndo=uses.undo&&historyStack.length;
+ const final=level===lastLevel,exit=type==='restart'||type==='help',canUndo=uses.undo&&historyStack.length;
  let [title,info,buttons]=({
  help:['怎么玩？','点击没被遮住的亮色牌，凑齐 3 张相同的牌就会自动消除。下层牌露出来后也能点。<br>清空所有牌就过关，7 格占满就输了。<br><br>撤回可退一步，洗牌会重排剩余图案。暂存可移出左侧最多 3 张，点它们就能取回。洗牌或暂存后，撤回记录会清空。',[['知道啦',closeDialog]]],
  restart:['重新开始？','本关会重新发牌，道具也会恢复。',[['重新发牌',()=>start(level)],['继续游戏',closeDialog]]],
- won:[final?'五关全过啦！':'第 '+(level+1)+' 关完成！',final?'绵绵送你一朵小雏菊，明天也来玩呀！':'收集了 '+state.total+' 组，绵绵开心得跳起来了！',[[final?'从第一关再玩':'挑战下一关',()=>start(final?0:level+1)],...(final?[['再玩最后一关',()=>start(4)]]:[])]],
+ won:[final?'五关全过啦！':'第 '+(level+1)+' 关完成！',final?'绵绵送你一朵小雏菊，明天也来玩呀！':'收集了 '+state.total+' 组，绵绵开心得跳起来了！',[[final?'从第一关再玩':'挑战下一关',()=>start(final?0:level+1)],...(final?[['再玩最后一关',()=>start(lastLevel)]]:[])]],
  lost:['收纳槽满啦',uses.bag||canUndo?'用一次道具就能继续。':'别灰心，先找能凑齐的三张吧！',[...(uses.bag?[['暂存三张，继续玩',bag]]:[]),...(canUndo?[['撤回一步',undo]]:[]),['再试一次',()=>start(level)]]]
  })[type];
+ if(type==='won')info+='<br>'+(saved?(final?'已自动存档 · 重玩保留全通关记录':'已自动存档 · 下次继续第 '+(progress.current+1)+' 关'):'本次未能存档，刷新可能丢失进度');
+ if(type==='help')info+='<br><br>'+statusText()+'<br>只在本浏览器保存关卡，重新打开会重新发牌。';
  let box=document.querySelector('article');oldFocus=document.activeElement;
  $('toast').hidden=true;$('overlay').hidden=false;$('world').inert=true;
  box.className=type==='won'?'happy':'';
@@ -139,7 +182,9 @@ function popup(type){
  buttons.forEach(([label,fn],i)=>{let b=document.createElement('button');b.className='cream'+(!i?' primary':'');b.textContent=label;b.onclick=fn;box.append(b);if(!i)b.focus()})
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('overlay').hidden&&$('close'))closeDialog()});
+const returning=saved||level>0;
 start(level);
+say(!saved?'本次未能存档，可继续玩':(progress.completed?'已全通关 · ':'已自动存档 · ')+(returning?'继续':'开始')+'第 '+(level+1)+' 关');
 
 
 const portrait=matchMedia('(max-aspect-ratio: 1/1)');
